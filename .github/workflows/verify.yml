@@ -16,6 +16,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: protected paths identical to the base branch
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 https://github.com/${{ github.repository }} ${{ github.base_ref }}
+          git diff --exit-code FETCH_HEAD -- CNAME manse/
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run verify

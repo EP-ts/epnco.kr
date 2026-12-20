@@ -1,4 +1,5 @@
 "use strict";
+document.documentElement.classList.add("js");
 const smallMQ = matchMedia("(max-width: 820px), (max-height: 500px) and (orientation: landscape)"), small = () => smallMQ.matches;  /* same breakpoint as site.css */
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
@@ -117,7 +118,7 @@ $$("[data-peek]").forEach(a => {
   a.setAttribute("aria-controls", "peek-" + a.dataset.peek); a.setAttribute("aria-expanded", "false");
   a.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !pinned) show(a.dataset.peek); });
   a.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") later(); });
-  a.addEventListener("click", e => { opener = a; if (open === a.dataset.peek && pinned) { hide(); return; } show(a.dataset.peek, true); if (e.detail === 0) $(`#peek-${a.dataset.peek} .close`).focus(); });  /* keyboard: move into the panel */
+  a.addEventListener("click", e => { opener = a; if (open === a.dataset.peek && pinned) { hide(); return; } show(a.dataset.peek, true); if (e.detail === 0) { const c = $(`#peek-${a.dataset.peek} .close`); setTimeout(() => c.focus(), 60); } });  /* wait until the panel is visible */  /* keyboard: move into the panel */
 });
 $$(".peek").forEach(p => {
   p.setAttribute("aria-hidden", "true");

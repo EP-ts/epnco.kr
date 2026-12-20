@@ -114,7 +114,7 @@ a.slot.card small{color:var(--sky)}
   .hero{bottom:84px}
   .hero-title{font-size:44px}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .star.late i{animation-delay:1.2s}
 
 /* document pages: privacy, 404 */
@@ -142,7 +142,8 @@ html.doc,html.doc body{height:auto;overflow:auto}
 .peek .close:hover{color:var(--gold-hi);background:rgba(228,216,186,.08)}
 .slot.card.soon{grid-template-columns:auto 1fr;min-height:64px}
 .slot.card.soon small{text-align:right}
-.nojs{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;display:flex;gap:20px;font-family:var(--serif);font-size:19px}
+.nojs{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);white-space:nowrap;z-index:8;display:flex;gap:20px;font-family:var(--serif);font-size:19px}
 .nojs a{color:var(--gold-hi);border-bottom:1px solid rgba(228,216,186,.4)}
 .top{padding-top:env(safe-area-inset-top)}
 .top{pointer-events:none}.top>*{pointer-events:auto}
+html:not(.js) .star,html:not(.js) .menu,html:not(.js) .lang{display:none}
