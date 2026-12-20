@@ -25,6 +25,7 @@ function cloudSprite(w, h, seed, lit) {
   }
   x.putImageData(im, 0, 0); return c;
 }
+const spriteCache = {};
 function size() {
   const d = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
   pts = Array.from({ length: Math.round(620 * W * H / 1e6) }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random(), p: Math.random() * 6.28, s: .6 + Math.random() * 1.6 }));
@@ -33,9 +34,9 @@ function size() {
     { y: H * .26, w: 640, h: 130, v: 4.5, a: .55, s: 37, l: .45, x: W * .06 },
     { y: H * .62, w: 760, h: 150, v: 3.5, a: .5, s: 53, l: .35, x: W * .5 },
     { y: H * .86, w: 700, h: 140, v: 5, a: .55, s: 71, l: .3, x: -260 }
-  ].map(c => ({ ...c, img: cloudSprite(c.w, c.h, c.s, c.l) }));
+  ].map(c => ({ ...c, img: spriteCache[c.s] || (spriteCache[c.s] = cloudSprite(c.w, c.h, c.s, c.l)) }));  /* drawn once, reused on resize */
 }
-const moonImgs = []; const moonImg = i => moonImgs[i] || (moonImgs[i] = Object.assign(new Image(), { src: `/assets/img/moon/${i}.png` }));  /* only the phase on screen is downloaded */
+const moonImgs = []; const moonImg = i => moonImgs[i] || (moonImgs[i] = Object.assign(new Image(), { src: `/assets/img/moon/${i}.png`, onload: () => { if (calm) draw(0); } }));  /* only the phase on screen is downloaded */
 function drawMoon() {
   const { x, y, r } = moon, ph = moonPhase(), lit = (1 - Math.cos(ph * 2 * Math.PI)) / 2, im = moonImg(Math.round(ph * 8) % 8);
   const glow = g.createRadialGradient(x, y, r * .6, x, y, r * 4.2); glow.addColorStop(0, `rgba(246,236,210,${.05 + lit * .2})`); glow.addColorStop(1, "rgba(246,236,210,0)");
@@ -45,7 +46,7 @@ function drawMoon() {
 let shoot = null, nextShot = performance.now() + 4000;
 function drawShoot(t) {
   if (!shoot && t > nextShot) {
-    let sx, sy; do { sx = W * (.15 + Math.random() * .7); sy = H * (.06 + Math.random() * .3); } while (Math.hypot(sx - moon.x, sy - moon.y) < 160);
+    let sx, sy, tries = 0; do { sx = W * (.15 + Math.random() * .7); sy = H * (.06 + Math.random() * .3); } while (Math.hypot(sx - moon.x, sy - moon.y) < 160 && ++tries < 12);
     const ang = Math.PI * (.72 + Math.random() * .12);                                                    /* down and to the left */
     shoot = { sx, sy, dx: Math.cos(ang), dy: Math.sin(ang), len: 110 + Math.random() * 70, dist: 260 + Math.random() * 140, t0: t, dur: 950 };
   }
@@ -77,56 +78,70 @@ function draw(t) {
 let running = true;
 size(); requestAnimationFrame(draw);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !calm && !running) { running = true; last = performance.now(); requestAnimationFrame(draw); } });
-if (calm) setInterval(() => draw(0), 60000);
+if (calm) setInterval(() => { if (!document.hidden) draw(0); }, 60000);
 addEventListener("mousemove", e => { mx = e.clientX / W - .5; my = e.clientY / H - .5; });
 
-/* stars and their peek panels */
-const small = () => innerWidth < 820;
+/* stars and their peek panels
+   mouse: hover previews, click pins. touch and keyboard: tap or Enter opens and it stays until closed. */
+const smallMQ = matchMedia("(max-width: 820px)"), small = () => smallMQ.matches;
 function place() {
   $$(".star").forEach(s => { s.style.left = (+(small() ? s.dataset.mx : s.dataset.x) * innerWidth) + "px"; s.style.top = (+(small() ? s.dataset.my : s.dataset.y) * innerHeight) + "px"; });
-  $$(".peek").forEach(p => { const id = p.id.slice(5), r = $(`.star[data-peek="${id}"]`).getBoundingClientRect();
-    if (small()) return;
-    const w = p.offsetWidth, h = p.offsetHeight;
+  $$(".peek").forEach(p => {
+    if (small()) { p.style.left = p.style.top = ""; return; }
+    const r = $(`.star[data-peek="${p.id.slice(5)}"]`).getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
     p.style.left = Math.max(20, r.left - w - 36) + "px";
-    p.style.top = Math.min(innerHeight - h - 90, Math.max(96, r.top + r.height / 2 - h / 2)) + "px"; });
+    p.style.top = Math.max(96, Math.min(innerHeight - h - 90, r.top + r.height / 2 - h / 2)) + "px"; });
 }
-place(); addEventListener("resize", () => { size(); place(); if (calm) draw(0); });
+let resizeT; place();
+addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { size(); place(); if (calm) draw(0); }, 150); });
 
-let open = null, hideT, shownAt = 0;
-function show(id) {
-  clearTimeout(hideT); if (open === id) return; open = id; shownAt = Date.now();
-  $$(".peek").forEach(p => p.classList.toggle("on", p.id === "peek-" + id));
-  $$("[data-peek]").forEach(a => { const on = a.dataset.peek === id; a.classList.toggle("hot", on); a.setAttribute("aria-expanded", on); if (a.closest(".menu")) a.setAttribute("aria-current", on); });
+let open = null, pinned = false, hideT, opener = null;
+function show(id, pin) {
+  clearTimeout(hideT); if (pin) pinned = true;
+  if (open === id) return; open = id;
+  $$(".peek").forEach(p => { const on = p.id === "peek-" + id; p.classList.toggle("on", on); p.setAttribute("aria-hidden", !on); });
+  $$("[data-peek]").forEach(a => { const on = a.dataset.peek === id; a.classList.toggle("hot", on); a.setAttribute("aria-expanded", on); });
   document.body.classList.add("peeking");
 }
-function hide() { open = null; $$(".peek").forEach(p => p.classList.remove("on")); $$("[data-peek]").forEach(a => { a.classList.remove("hot"); a.setAttribute("aria-current", false); a.setAttribute("aria-expanded", false); }); document.body.classList.remove("peeking"); }
-const later = () => { clearTimeout(hideT); hideT = setTimeout(hide, 260); };
+function hide(returnFocus) {
+  clearTimeout(hideT); if (!open) return;
+  open = null; pinned = false;
+  $$(".peek").forEach(p => { p.classList.remove("on"); p.setAttribute("aria-hidden", "true"); });
+  $$("[data-peek]").forEach(a => { a.classList.remove("hot"); a.setAttribute("aria-expanded", "false"); });
+  document.body.classList.remove("peeking");
+  if (returnFocus && opener) opener.focus();
+}
+const later = () => { if (pinned) return; clearTimeout(hideT); hideT = setTimeout(hide, 260); };
 $$("[data-peek]").forEach(a => {
-  a.addEventListener("mouseenter", () => show(a.dataset.peek));
-  a.addEventListener("mouseleave", later);
-  a.addEventListener("focus", () => show(a.dataset.peek));
-  a.addEventListener("click", e => { e.preventDefault(); if (open === a.dataset.peek && Date.now() - shownAt > 500) hide(); else show(a.dataset.peek); });
+  a.setAttribute("aria-controls", "peek-" + a.dataset.peek); a.setAttribute("aria-expanded", "false");
+  a.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !pinned) show(a.dataset.peek); });
+  a.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") later(); });
+  a.addEventListener("click", e => { opener = a; if (open === a.dataset.peek && pinned) { hide(); return; } show(a.dataset.peek, true); if (e.detail === 0) $(`#peek-${a.dataset.peek} .close`).focus(); });  /* keyboard: move into the panel */
 });
-$$(".peek").forEach(p => { p.addEventListener("mouseenter", () => clearTimeout(hideT)); p.addEventListener("mouseleave", later); });
-document.addEventListener("click", e => { if (!e.target.closest("[data-peek],.peek")) hide(); });
+$$(".peek").forEach(p => {
+  p.setAttribute("aria-hidden", "true");
+  p.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") clearTimeout(hideT); });
+  p.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") later(); });
+});
+$$(".peek .close").forEach(b => b.addEventListener("click", () => hide(true)));
+document.addEventListener("click", e => { if (open && !e.target.closest("[data-peek],.peek")) hide(); });
 document.addEventListener("focusin", e => { if (open && !e.target.closest("[data-peek],.peek")) hide(); });
-$$("[data-peek]").forEach(a => { a.setAttribute("aria-controls", "peek-" + a.dataset.peek); a.setAttribute("aria-expanded", "false"); });
-addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && open) hide(true); });
 
 /* contact address is assembled here so it is not sitting in the HTML for scrapers */
 $$("[data-mail]").forEach(el => { const m = el.dataset.mail.split("|").reverse().join("@"); if (el.tagName === "A") el.href = "mailto:" + m; el.textContent = m; });
 
 /* EN / KO */
-const KO = {"Privacy Policy": "개인정보처리방침", "All models are AI-generated virtual characters.": "소속 모델은 모두 AI로 만든 가상 인물입니다."};
+const KO = {"Privacy Policy": "개인정보처리방침", "Contact": "문의", "Close": "닫기", "All models are AI-generated virtual characters.": "소속 모델은 모두 AI로 만든 가상 인물입니다."};
 const EN = {}; for (const k in KO) EN[KO[k]] = k;
-function setLang(l) {
+function setLang(l, save) {
   const map = l === "ko" ? KO : EN, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) { if (n.parentElement.closest(".hero-title,.mark")) continue; const t = n.nodeValue.trim(); if (t && map[t]) n.nodeValue = n.nodeValue.replace(t, map[t]); }
   document.documentElement.lang = l;
   $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
-  try { localStorage.setItem("epnco-lang", l); } catch (e) {}
+  if (save) { try { localStorage.setItem("epnco-lang", l); } catch (e) {} }
   place();
 }
-$$("[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+$$("[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang, true));
 let first = "en"; try { first = localStorage.getItem("epnco-lang") || ((navigator.language || "").startsWith("ko") ? "ko" : "en"); } catch (e) {}
 if (first === "ko") setLang("ko");

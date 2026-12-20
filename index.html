@@ -33,8 +33,8 @@
 <header class="top">
   <a class="mark" href="/" aria-label="EP&amp;Co home"><svg class="bf landing" aria-hidden="true"><use href="#bf"/></svg><span class="tx">EP<small>&amp;</small>Co</span></a>
   <ul class="menu">
-    <li><a href="#models" data-peek="models"><svg class="bf" aria-hidden="true"><use href="#bf"/></svg>Models</a></li>
-    <li><a href="#apps" data-peek="apps"><svg class="bf" aria-hidden="true"><use href="#bf"/></svg>Apps</a></li>
+    <li><button type="button" data-peek="models"><svg class="bf" aria-hidden="true"><use href="#bf"/></svg>Models</button></li>
+    <li><button type="button" data-peek="apps"><svg class="bf" aria-hidden="true"><use href="#bf"/></svg>Apps</button></li>
   </ul>
   <div class="util"><span class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button> / <button type="button" data-lang="ko" aria-pressed="false">KO</button></span></div>
 </header>
@@ -42,18 +42,19 @@
 <main>
   <div class="hero"><h1 class="hero-title"><span>Episode</span><span>Corporation</span></h1></div>
 
-  <a class="star" href="#models" data-peek="models" data-x=".64" data-y=".38" data-mx=".30" data-my=".2"><i></i><b>Models</b><span>Virtual Model</span></a>
-  <a class="star late" href="#apps" data-peek="apps" data-x=".82" data-y=".62" data-mx=".70" data-my=".36"><i></i><b>Apps</b><span>Games · Tools</span></a>
+  <button type="button" class="star" data-peek="models" data-x=".64" data-y=".38" data-mx=".30" data-my=".2"><i></i><b>Models</b><span>Virtual Model</span></button>
+  <button type="button" class="star late" data-peek="apps" data-x=".82" data-y=".62" data-mx=".70" data-my=".36"><i></i><b>Apps</b><span>Games · Tools</span></button>
 
   <section class="peek" id="peek-models" aria-label="Models">
-    <h3>Models</h3>
-    <div class="row"><h4>Virtual Model</h4><div class="slots"><div class="slot card"><em>No.01</em><dl><dt>Name</dt><dd>—</dd><dt>Position</dt><dd>—</dd></dl><small>Coming soon</small></div></div><p class="note">All models are AI-generated virtual characters.</p></div>
+    <div class="ph"><h3>Models</h3><button type="button" class="close" aria-label="Close"><span aria-hidden="true">×</span></button></div>
+    <div class="row"><h4>Virtual Model</h4><div class="slots"><div class="slot card soon"><em>No.01</em><small>Coming soon</small></div></div><p class="note">All models are AI-generated virtual characters.</p></div>
   </section>
   <section class="peek" id="peek-apps" aria-label="Apps">
-    <h3>Apps</h3>
-    <div class="row"><h4>Games</h4><div class="slots"><div class="slot card"><em>No.01</em><dl><dt>Title</dt><dd>—</dd><dt>Platform</dt><dd>—</dd></dl><small>Coming soon</small></div></div></div>
+    <div class="ph"><h3>Apps</h3><button type="button" class="close" aria-label="Close"><span aria-hidden="true">×</span></button></div>
+    <div class="row"><h4>Games</h4><div class="slots"><div class="slot card soon"><em>No.01</em><small>Coming soon</small></div></div></div>
     <div class="row"><h4>Tools</h4><div class="slots"><a class="slot card" href="/manse/"><em>No.01</em><dl><dt>Title</dt><dd>만세력</dd><dt>Platform</dt><dd>Web</dd></dl><small>Open</small></a></div></div>
   </section>
+  <noscript><nav class="nojs" aria-label="Links"><a href="/manse/">만세력 Manseryeok</a><a href="/privacy/">Privacy Policy</a><a href="mailto:ts@epnco.kr">Contact</a></nav></noscript>
 </main>
 
 <footer class="legal">
