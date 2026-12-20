@@ -96,10 +96,10 @@ let open = null, hideT, shownAt = 0;
 function show(id) {
   clearTimeout(hideT); if (open === id) return; open = id; shownAt = Date.now();
   $$(".peek").forEach(p => p.classList.toggle("on", p.id === "peek-" + id));
-  $$("[data-peek]").forEach(a => { const on = a.dataset.peek === id; a.classList.toggle("hot", on); if (a.closest(".menu")) a.setAttribute("aria-current", on); });
+  $$("[data-peek]").forEach(a => { const on = a.dataset.peek === id; a.classList.toggle("hot", on); a.setAttribute("aria-expanded", on); if (a.closest(".menu")) a.setAttribute("aria-current", on); });
   document.body.classList.add("peeking");
 }
-function hide() { open = null; $$(".peek").forEach(p => p.classList.remove("on")); $$("[data-peek]").forEach(a => { a.classList.remove("hot"); a.setAttribute("aria-current", false); }); document.body.classList.remove("peeking"); }
+function hide() { open = null; $$(".peek").forEach(p => p.classList.remove("on")); $$("[data-peek]").forEach(a => { a.classList.remove("hot"); a.setAttribute("aria-current", false); a.setAttribute("aria-expanded", false); }); document.body.classList.remove("peeking"); }
 const later = () => { clearTimeout(hideT); hideT = setTimeout(hide, 260); };
 $$("[data-peek]").forEach(a => {
   a.addEventListener("mouseenter", () => show(a.dataset.peek));
@@ -109,6 +109,8 @@ $$("[data-peek]").forEach(a => {
 });
 $$(".peek").forEach(p => { p.addEventListener("mouseenter", () => clearTimeout(hideT)); p.addEventListener("mouseleave", later); });
 document.addEventListener("click", e => { if (!e.target.closest("[data-peek],.peek")) hide(); });
+document.addEventListener("focusin", e => { if (open && !e.target.closest("[data-peek],.peek")) hide(); });
+$$("[data-peek]").forEach(a => { a.setAttribute("aria-controls", "peek-" + a.dataset.peek); a.setAttribute("aria-expanded", "false"); });
 addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
 
 /* contact address is assembled here so it is not sitting in the HTML for scrapers */
