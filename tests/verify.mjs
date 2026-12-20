@@ -58,14 +58,15 @@ for (const f of ["/robots.txt", "/sitemap.xml", "/.well-known/security.txt", "/f
 
 // 5. manse calculation snapshot
 {
-  const { p, ctx } = await page({ width: 1280, height: 800 }, {}, "/manse/");
-  await p.waitForResponse(r => r.url().endsWith("/manse/data.json")).catch(() => {});
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage();
+  const data = p.waitForResponse(r => r.url().endsWith("/manse/data.json"), { timeout: 10000 });
+  await p.goto(BASE + "/manse/");
+  check((await data).ok(), "manse data.json loaded");
   await p.waitForFunction(() => window.Saju && window.Saju.chart, null, { timeout: 5000 });
   const inputs = [
     { y: 2000, m: 2, d: 29, h: 12, mi: 0, lunar: false, leap: false, male: true, yajasi: false, hourUnknown: false },
     { y: 1999, m: 12, d: 31, h: 23, mi: 40, lunar: false, leap: false, male: false, yajasi: true, hourUnknown: false },
     { y: 2001, m: 1, d: 1, h: 0, mi: 0, lunar: true, leap: false, male: true, yajasi: false, hourUnknown: true }];
-  await p.waitForTimeout(800);
   const out = await p.evaluate(ins => ins.map(i => JSON.stringify(window.Saju.chart(i))), inputs);
   const hash = createHash("sha256").update(out.join("\n")).digest("hex");
   const want = (await readFile(join(ROOT, "tests/manse-chart.sha256"), "utf8")).trim();
@@ -131,8 +132,10 @@ for (const rm of ["no-preference", "reduce"]) {
 }
 
 // 10. without JavaScript the key links still exist
-{
-  const { p, ctx } = await page({ width: 1366, height: 768 }, { javaScriptEnabled: false });
+for (const w of [320, 390, 844, 1366]) {
+  const { p, ctx } = await page({ width: w, height: 700 }, { javaScriptEnabled: false });
+  const box = await p.$eval(".nojs", e => { const b = e.getBoundingClientRect(); return [b.left, b.right]; });
+  check(box[0] >= 0 && box[1] <= w, `no-JS links inside ${w}px screen`);
   const hrefs = await p.$$eval(".nojs a", as => as.map(a => a.getAttribute("href")));
   check(hrefs.includes("/manse/") && hrefs.includes("/privacy/") && await p.isVisible(".nojs"), "no-JS fallback links to /manse/ and /privacy/ are visible");
   check(!(await p.isVisible(".star")) && !(await p.isVisible(".menu")), "no-JS hides controls that need JavaScript");

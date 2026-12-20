@@ -142,7 +142,7 @@ html.doc,html.doc body{height:auto;overflow:auto}
 .peek .close:hover{color:var(--gold-hi);background:rgba(228,216,186,.08)}
 .slot.card.soon{grid-template-columns:auto 1fr;min-height:64px}
 .slot.card.soon small{text-align:right}
-.nojs{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);white-space:nowrap;z-index:8;display:flex;gap:20px;font-family:var(--serif);font-size:19px}
+.nojs{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);width:calc(100% - 32px);flex-wrap:wrap;justify-content:center;gap:8px 16px;z-index:8;display:flex;gap:20px;font-family:var(--serif);font-size:19px}
 .nojs a{color:var(--gold-hi);border-bottom:1px solid rgba(228,216,186,.4)}
 .top{padding-top:env(safe-area-inset-top)}
 .top{pointer-events:none}.top>*{pointer-events:auto}
