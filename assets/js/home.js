@@ -35,9 +35,9 @@ function size() {
     { y: H * .86, w: 700, h: 140, v: 5, a: .55, s: 71, l: .3, x: -260 }
   ].map(c => ({ ...c, img: cloudSprite(c.w, c.h, c.s, c.l) }));
 }
-const moonImgs = Array.from({ length: 8 }, (_, i) => { const im = new Image(); im.src = `/assets/img/moon/${i}.png`; return im; });
+const moonImgs = []; const moonImg = i => moonImgs[i] || (moonImgs[i] = Object.assign(new Image(), { src: `/assets/img/moon/${i}.png` }));  /* only the phase on screen is downloaded */
 function drawMoon() {
-  const { x, y, r } = moon, ph = moonPhase(), lit = (1 - Math.cos(ph * 2 * Math.PI)) / 2, im = moonImgs[Math.round(ph * 8) % 8];
+  const { x, y, r } = moon, ph = moonPhase(), lit = (1 - Math.cos(ph * 2 * Math.PI)) / 2, im = moonImg(Math.round(ph * 8) % 8);
   const glow = g.createRadialGradient(x, y, r * .6, x, y, r * 4.2); glow.addColorStop(0, `rgba(246,236,210,${.05 + lit * .2})`); glow.addColorStop(1, "rgba(246,236,210,0)");
   g.fillStyle = glow; g.beginPath(); g.arc(x, y, r * 4.2, 0, 6.29); g.fill();
   if (im.complete && im.naturalWidth) g.drawImage(im, x - r, y - r, 2 * r, 2 * r);
