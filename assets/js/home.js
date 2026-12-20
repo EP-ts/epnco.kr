@@ -1,4 +1,5 @@
 "use strict";
+const smallMQ = matchMedia("(max-width: 820px), (max-height: 500px) and (orientation: landscape)"), small = () => smallMQ.matches;  /* same breakpoint as site.css */
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 
@@ -29,7 +30,7 @@ const spriteCache = {};
 function size() {
   const d = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
   pts = Array.from({ length: Math.round(620 * W * H / 1e6) }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random(), p: Math.random() * 6.28, s: .6 + Math.random() * 1.6 }));
-  const sm = W < 820; moon = { x: sm ? W - 64 : W - 170, y: sm ? 120 : 175, r: sm ? 26 : 42 };
+  const sm = small(); moon = { x: sm ? W - 64 : W - 170, y: sm ? 120 : 175, r: sm ? 26 : 42 };
   clouds = [
     { y: H * .26, w: 640, h: 130, v: 4.5, a: .55, s: 37, l: .45, x: W * .06 },
     { y: H * .62, w: 760, h: 150, v: 3.5, a: .5, s: 53, l: .35, x: W * .5 },
@@ -83,9 +84,9 @@ addEventListener("mousemove", e => { mx = e.clientX / W - .5; my = e.clientY / H
 
 /* stars and their peek panels
    mouse: hover previews, click pins. touch and keyboard: tap or Enter opens and it stays until closed. */
-const smallMQ = matchMedia("(max-width: 820px)"), small = () => smallMQ.matches;
+
 function place() {
-  $$(".star").forEach(s => { s.style.left = (+(small() ? s.dataset.mx : s.dataset.x) * innerWidth) + "px"; s.style.top = (+(small() ? s.dataset.my : s.dataset.y) * innerHeight) + "px"; });
+  $$(".star").forEach(s => { s.style.left = (+(small() ? s.dataset.mx : s.dataset.x) * innerWidth) + "px"; s.style.top = Math.max(124, +(small() ? s.dataset.my : s.dataset.y) * innerHeight) + "px"; });  /* keep clear of the header */
   $$(".peek").forEach(p => {
     if (small()) { p.style.left = p.style.top = ""; return; }
     const r = $(`.star[data-peek="${p.id.slice(5)}"]`).getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
@@ -132,11 +133,12 @@ addEventListener("keydown", e => { if (e.key === "Escape" && open) hide(true); }
 $$("[data-mail]").forEach(el => { const m = el.dataset.mail.split("|").reverse().join("@"); if (el.tagName === "A") el.href = "mailto:" + m; el.textContent = m; });
 
 /* EN / KO */
-const KO = {"Privacy Policy": "개인정보처리방침", "Contact": "문의", "Close": "닫기", "All models are AI-generated virtual characters.": "소속 모델은 모두 AI로 만든 가상 인물입니다."};
+const KO = {"Privacy Policy": "개인정보처리방침", "Close": "닫기", "All models are AI-generated virtual characters.": "소속 모델은 모두 AI로 만든 가상 인물입니다."};
 const EN = {}; for (const k in KO) EN[KO[k]] = k;
 function setLang(l, save) {
   const map = l === "ko" ? KO : EN, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) { if (n.parentElement.closest(".hero-title,.mark")) continue; const t = n.nodeValue.trim(); if (t && map[t]) n.nodeValue = n.nodeValue.replace(t, map[t]); }
+  $$("[data-aria-en]").forEach(el => el.setAttribute("aria-label", l === "ko" ? el.dataset.ariaKo : el.dataset.ariaEn));
   document.documentElement.lang = l;
   $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
   if (save) { try { localStorage.setItem("epnco-lang", l); } catch (e) {} }

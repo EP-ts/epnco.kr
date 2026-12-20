@@ -96,7 +96,7 @@ a.slot.card small{color:var(--sky)}
 @keyframes land{0%{transform:translate(-160px,140px) scale(.4) rotate(-12deg);opacity:0}20%{opacity:1}70%{transform:translate(-12px,8px) scale(1.08) rotate(4deg)}100%{transform:none;opacity:1}}
 .landing{animation:land 1.8s cubic-bezier(.3,.7,.2,1) .2s both}
 
-@media (max-width:820px){
+@media (max-width:820px), (max-height:500px) and (orientation:landscape){
   .top{gap:14px}
   .top .mark{font-size:28px}
   .menu{position:fixed;left:0;right:0;bottom:84px;justify-content:center;margin:0}
@@ -107,11 +107,12 @@ a.slot.card small{color:var(--sky)}
   .legal hr{width:160px}
   .legal .r{justify-content:center}
 }
-@media (max-width:820px) and (max-height:500px){
+@media (max-height:500px) and (orientation:landscape){
   .peek{top:76px;bottom:12px;max-height:none}
   body.peeking .menu,body.peeking .legal{display:none}
-  .menu{bottom:56px}
-  .hero{display:none}
+  .menu{position:static;margin:0 auto}
+  .hero{bottom:84px}
+  .hero-title{font-size:44px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}
 .star.late i{animation-delay:1.2s}
@@ -144,3 +145,4 @@ html.doc,html.doc body{height:auto;overflow:auto}
 .nojs{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;display:flex;gap:20px;font-family:var(--serif);font-size:19px}
 .nojs a{color:var(--gold-hi);border-bottom:1px solid rgba(228,216,186,.4)}
 .top{padding-top:env(safe-area-inset-top)}
+.top{pointer-events:none}.top>*{pointer-events:auto}

@@ -1,0 +1,7 @@
+{
+  "name": "epnco-site-checks",
+  "private": true,
+  "type": "module",
+  "scripts": { "verify": "node tests/verify.mjs" },
+  "devDependencies": { "playwright": "1.66.1" }
+}
