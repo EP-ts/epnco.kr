@@ -76,92 +76,53 @@ for (const f of ["/robots.txt", "/sitemap.xml", "/.well-known/security.txt", "/f
 
 // 6. home panel stays on screen and stays open after a tap, across phone, tablet and desktop sizes
 const SIZES = [[320, 568, 1], [390, 844, 1], [667, 375, 1], [844, 390, 1], [852, 393, 1], [896, 414, 1], [932, 430, 1], [1024, 480, 1], [768, 1024, 1], [1366, 768, 0], [1920, 1080, 0]];
-for (const [w, h, touch] of SIZES) {
-  const { p, ctx, errs, ext } = await page({ width: w, height: h }, touch ? { hasTouch: true, isMobile: true } : {});
-  for (const id of ["apps", "models"]) {
-    const star = `.star[data-peek="${id}"]`;
-    try { if (touch) await p.tap(star, { timeout: 3000 }); else await p.click(star, { timeout: 3000 }); } catch { check(false, `${w}x${h} ${id} star can be ${touch ? "tapped" : "clicked"}`); continue; }
-    await p.waitForTimeout(1200);
-    const r = await p.evaluate(sel => { const e = document.querySelector(sel); if (!e || !e.classList.contains("on")) return null; const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, sh: e.scrollHeight, ch: e.clientHeight, ov: getComputedStyle(e).overflowY }; }, `#peek-${id}`);
-    check(!!r, `${w}x${h} ${id} panel open 1.2s after ${touch ? "tap" : "click"}`);
-    if (r) check(r.top >= 0 && r.bottom <= h && r.left >= 0 && r.right <= w && (r.sh <= r.ch + 1 || r.ov === "auto"), `${w}x${h} ${id} panel inside screen (${Math.round(r.top)}-${Math.round(r.bottom)})`);
-    await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-  }
-  check(errs.length === 0 && ext.length === 0, `${w}x${h} no errors or external requests while using panels ${errs.concat(ext).join(" | ")}`);
-  await ctx.close();
+async function verifyStars(br,w,h,touch){
+ const {p,ctx,errs,ext}=await page({width:w,height:h},{hasTouch:!!touch,locale:'ko-KR'},'/',br)
+ p.setDefaultTimeout(3500)
+ const hit=sel=>touch?p.tap(sel):p.click(sel)
+ try{
+ check(await p.evaluate(()=>localStorage.length===0),'first visit clean')
+ for(const [i,name] of ['Industry','Media','Studio','Digital'].entries()){
+  const sel='#map .star'+i
+  await hit(sel);await p.waitForTimeout(1200)
+  const rect=await p.locator('main').boundingBox()
+  check(rect&&rect.x>=-1&&rect.y>=-1&&rect.x+rect.width<=w+1&&rect.y+rect.height<=h+1&&await p.isVisible('main h1')&&await p.textContent('main h1')==='EP '+name&&await p.getAttribute(sel,'aria-expanded')==='true',w+'x'+h+' '+name)
+ }
+ await hit('#map .star3');check(await p.isHidden('main'),'repeat closes')
+ await hit('#map .star2');await hit('[data-group="1"]');check((await p.innerText('main')).includes('천지예'),'Studio details')
+ await hit('#back');await hit('#close');check(await p.isHidden('main'),'close')
+ await hit('#map .star1');check(await p.locator('main a[rel~="noreferrer"]').count()===2,'media links')
+ await p.keyboard.press('Escape')
+ await hit('#lang');await p.reload();check(await p.evaluate(()=>localStorage.getItem('epnco-lang')==='en'&&document.documentElement.lang==='en'),'language')
+ check(!await p.locator('a[href*="manse"],a[href^="mailto:"]').count(),'deferred links absent')
+ check(!errs.length&&!ext.length,JSON.stringify([w,h,errs,ext]))
+ }catch(e){check(false,w+' '+e.message.slice(0,180))}finally{await ctx.close()}
 }
-
-// 7. keyboard: Enter opens, focus moves into panel, Escape closes and returns focus (normal and reduced motion)
-for (const rm of ["no-preference", "reduce"]) {
-  const { p, ctx } = await page({ width: 1366, height: 768 }, { reducedMotion: rm });
-  await p.focus('.menu [data-peek="apps"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
-  check(await p.evaluate(() => document.activeElement.classList.contains("close")), `keyboard open moves focus to close button (${rm})`);
-  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-  check(await p.evaluate(() => !document.querySelector(".peek.on") && document.activeElement.dataset.peek === "apps"), `Escape closes and returns focus (${rm})`);
-  // first visit stores nothing
-  check(await p.evaluate(() => localStorage.length === 0), `first visit writes no localStorage (${rm})`);
-  await ctx.close();
+for(const size of SIZES)await verifyStars(browser,...size)
+for(const reducedMotion of ['reduce','no-preference']){
+ const {p,ctx}=await page({width:1366,height:768},{reducedMotion})
+ await p.focus('.star0');await p.keyboard.press('Enter')
+ check(await p.evaluate(()=>document.activeElement.id==='close'),'keyboard enter')
+ await p.keyboard.press('Escape');check(await p.evaluate(()=>document.activeElement.matches('.star0')&&document.querySelector('main').hidden),'focus restored')
+ await p.hover('.star1');await p.click('.star1');await p.mouse.move(5,500);await p.waitForTimeout(600)
+ check(await p.isVisible('main'),'hover and click pinned')
+ await ctx.close()
 }
-
-// 8. touch flow: switch panels, re-tap closes, close button, tools deferred
-{
-  const { p, ctx, errs, ext } = await page({ width: 390, height: 844 }, { hasTouch: true, isMobile: true });
-  const openId = () => p.evaluate(() => document.querySelector(".peek.on")?.id || null);
-  await p.tap('.star[data-peek="apps"]'); await p.waitForTimeout(400);
-  await p.tap('.star[data-peek="models"]'); await p.waitForTimeout(400);
-  check(await openId() === "peek-models", "touch: Apps -> Models switches directly");
-  await p.tap('.star[data-peek="models"]'); await p.waitForTimeout(400);
-  check(await openId() === null, "touch: same star again closes");
-  await p.tap('.star[data-peek="apps"]'); await p.waitForTimeout(400);
-  await p.tap("#peek-apps .close"); await p.waitForTimeout(400);
-  check(await openId() === null, "touch: close button closes");
-  await p.tap('.star[data-peek="apps"]'); await p.waitForTimeout(400);
-  check(await p.isVisible("#peek-apps .soon") && await p.locator('a[href*="/manse/"],a[href^="mailto:"]').count() === 0, "touch: tools and inquiries deferred");
-  check(errs.length === 0, `touch flow no JS errors ${errs.join(" | ")}`);
-  await ctx.close();
+for(const width of [320,390,844,1366]){
+ const {p,ctx}=await page({width,height:700},{javaScriptEnabled:false})
+ check(await p.isVisible('noscript div')&&await p.isVisible('footer a')&&!await p.isVisible('#menu')&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no JS '+width)
+ await ctx.close()
 }
-
-// 9. language choice survives a reload; Korean labels and aria-label switch
-{
-  const { p, ctx } = await page({ width: 1366, height: 768 });
-  await p.click('[data-lang="ko"]'); await p.reload(); await p.waitForTimeout(500);
-  check(await p.evaluate(() => document.documentElement.lang === "ko" && localStorage.getItem("epnco-lang") === "ko"), "KO choice restored after reload");
-  check(await p.evaluate(() => document.querySelector("#peek-apps .close").getAttribute("aria-label") === "닫기" && document.querySelector(".legal .pp").textContent === "개인정보처리방침"), "KO text and aria-label applied");
-  await ctx.close();
-}
-
-// 10. without JavaScript the key links still exist
-for (const w of [320, 390, 844, 1366]) {
-  const { p, ctx } = await page({ width: w, height: 700 }, { javaScriptEnabled: false });
-  const box = await p.$eval(".nojs", e => { const b = e.getBoundingClientRect(); return [b.left, b.right]; });
-  check(box[0] >= 0 && box[1] <= w, `no-JS links inside ${w}px screen`);
-  const hrefs = await p.$$eval(".nojs a", as => as.map(a => a.getAttribute("href")));
-  check(hrefs.length === 1 && hrefs.includes("/privacy/") && await p.isVisible(".nojs"), "no-JS fallback shows only /privacy/");
-  check(!(await p.isVisible(".star")) && !(await p.isVisible(".menu")), "no-JS hides controls that need JavaScript");
-  await ctx.close();
-}
-
 // 11. unknown path answers 404 with the 404 page
 {
   const ctx = await browser.newContext(), r = await ctx.request.get(BASE + "/no-such-page");
   check(r.status() === 404 && (await r.text()).includes("Lost in the stars"), "unknown path returns 404 page");
   await ctx.close();
 }
-
-// 12. WebKit (Safari family): home loads clean, tap keeps panel open, panel on screen
 {
   let wk = null; try { wk = await webkit.launch(); } catch (e) { check(!process.env.CI, "WebKit available" + (process.env.CI ? "" : " (skipped locally)")); }
   if (wk) {
-    for (const [w, h] of [[390, 844], [844, 390], [1366, 768]]) {
-      const { p, ctx, errs, ext } = await page({ width: w, height: h }, w < 1000 ? { hasTouch: true, isMobile: true } : {}, "/", wk);
-      const star = '.star[data-peek="apps"]';
-      if (w < 1000) await p.tap(star); else await p.click(star);
-      await p.waitForTimeout(1200);
-      const r = await p.evaluate(() => { const e = document.querySelector("#peek-apps.on"); if (!e) return null; const b = e.getBoundingClientRect(); return [b.top, b.bottom]; });
-      check(!!r && r[0] >= 0 && r[1] <= h, `WebKit ${w}x${h} panel open and on screen`);
-      check(errs.length === 0 && ext.length === 0, `WebKit ${w}x${h} no errors or external requests ${errs.concat(ext).join(" | ")}`);
-      await ctx.close();
-    }
+    for(const size of [[390,844,1],[844,390,1],[1366,768,0]])await verifyStars(wk,...size)
     await wk.close();
   }
 }
