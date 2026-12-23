@@ -103,7 +103,7 @@ for (const rm of ["no-preference", "reduce"]) {
   await ctx.close();
 }
 
-// 8. touch flow: switch panels, re-tap closes, close button, manse card navigates
+// 8. touch flow: switch panels, re-tap closes, close button, tools deferred
 {
   const { p, ctx, errs, ext } = await page({ width: 390, height: 844 }, { hasTouch: true, isMobile: true });
   const openId = () => p.evaluate(() => document.querySelector(".peek.on")?.id || null);
@@ -116,8 +116,7 @@ for (const rm of ["no-preference", "reduce"]) {
   await p.tap("#peek-apps .close"); await p.waitForTimeout(400);
   check(await openId() === null, "touch: close button closes");
   await p.tap('.star[data-peek="apps"]'); await p.waitForTimeout(400);
-  await Promise.all([p.waitForURL(/\/manse\/$/), p.tap('#peek-apps a.slot.card[href="/manse/"]')]);
-  check(p.url().endsWith("/manse/"), "touch: manse card opens /manse/");
+  check(await p.isVisible("#peek-apps .soon") && await p.locator('a[href*="/manse/"],a[href^="mailto:"]').count() === 0, "touch: tools and inquiries deferred");
   check(errs.length === 0, `touch flow no JS errors ${errs.join(" | ")}`);
   await ctx.close();
 }
@@ -137,7 +136,7 @@ for (const w of [320, 390, 844, 1366]) {
   const box = await p.$eval(".nojs", e => { const b = e.getBoundingClientRect(); return [b.left, b.right]; });
   check(box[0] >= 0 && box[1] <= w, `no-JS links inside ${w}px screen`);
   const hrefs = await p.$$eval(".nojs a", as => as.map(a => a.getAttribute("href")));
-  check(hrefs.includes("/manse/") && hrefs.includes("/privacy/") && await p.isVisible(".nojs"), "no-JS fallback links to /manse/ and /privacy/ are visible");
+  check(hrefs.length === 1 && hrefs.includes("/privacy/") && await p.isVisible(".nojs"), "no-JS fallback shows only /privacy/");
   check(!(await p.isVisible(".star")) && !(await p.isVisible(".menu")), "no-JS hides controls that need JavaScript");
   await ctx.close();
 }
