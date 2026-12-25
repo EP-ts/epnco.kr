@@ -43,7 +43,7 @@ async function page(vp, opts = {}, path = "/", br = browser) {
 }
 
 // 3. every page: no JS errors, no unapproved external requests
-for (const path of ["/", "/privacy/", "/manse/", "/404.html"]) {
+for (const path of ["/", "/privacy/", "/manse/", "/ai/", "/404.html"]) {
   const { p, errs, ext, ctx } = await page({ width: 1366, height: 768 }, {}, path);
   check(errs.length === 0, `${path} no JS errors ${errs.join(" | ")}`);
   check(ext.length === 0, `${path} no unapproved external requests ${ext.join(" ")}`);
@@ -72,6 +72,27 @@ for (const f of ["/robots.txt", "/sitemap.xml", "/.well-known/security.txt", "/f
   const want = (await readFile(join(ROOT, "tests/manse-chart.sha256"), "utf8")).trim();
   check(hash === want, `manse chart() results unchanged (${hash.slice(0, 12)})`);
   await ctx.close();
+}
+
+// 5b. /ai/ questions keep their shape and unique ids, a tap answers and records, next goes on
+{
+  const rows = JSON.parse(await readFile(join(ROOT, "ai/questions.json"), "utf8"));
+  check(new Set(rows.map(r => r[0])).size === rows.length, "ai question ids unique " + rows.length);
+  check(rows.every(([id, k, t, a, w, wh, ex, lv, o]) => Number.isInteger(id) && [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11].includes(k) && t && w && wh && ex && [1, 2, 3].includes(lv) && (o ? o.length === 4 && a >= 1 && a <= 4 : a === 0 || a === 1)), "ai question shape");
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+    const { p, errs, ctx } = await page({ width, height }, { hasTouch: true }, "/ai/");
+    const seen = new Set();
+    for (let i = 0; i < 12; i++) {
+      const t = await p.textContent("#q"); seen.add(t);
+      const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("#answers").getBoundingClientRect().bottom <= innerHeight);
+      const a = await fits(); await p.tap("#answers button"); const b = await fits();
+      if (!a || !b || !(await p.isVisible("#why"))) check(false, `ai ${width}x${height} question ${i} ${t}`);
+      await p.waitForTimeout(380); await p.tap("#answers button");
+    }
+    check(seen.size >= 7 && await p.evaluate(() => JSON.parse(localStorage.getItem("epnco-ai")).n) === 12, `ai ${width}x${height} 12 answered and saved, ${seen.size} different`);
+    await p.tap("#open"); check(await p.isVisible("#stages li"), "ai record opens"); await p.tap("#close");
+    check(!errs.length, "ai no JS errors " + errs.join(" | ")); await ctx.close();
+  }
 }
 
 // 6. home panel stays on screen and stays open after a tap, across phone, tablet and desktop sizes
