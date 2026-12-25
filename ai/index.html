@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AI 공부">
+<link rel="apple-touch-icon" href="/ai/icon-180.png">
+<link rel="icon" href="/ai/icon-192.png" type="image/png">
+<link rel="manifest" href="/ai/app.webmanifest">
+<title>AI 공부 · EP&amp;Co</title>
+<link rel="stylesheet" href="/ai/app.css">
+<script defer src="/ai/app.js"></script>
+</head>
+<body>
+<div id="app">
+  <div id="install" hidden><p>아래 공유 버튼을 누르고 "홈 화면에 추가"를 고르면 앱처럼 열려.</p><button id="noinstall" type="button">닫기</button></div>
+  <header><span id="tag"></span><button id="open" type="button" aria-haspopup="dialog"><span id="today"></span><span class="go">내 기록</span></button></header>
+  <main>
+    <p id="verdict" aria-live="assertive"></p>
+    <h1 id="q"></h1>
+    <div id="explain" hidden>
+      <p id="why"></p>
+      <div id="try"><p id="when"></p><p id="ex"></p><button id="copy" type="button">예시 복사</button></div>
+      <p id="plan"></p>
+    </div>
+  </main>
+  <div id="answers"></div>
+</div>
+<dialog id="sheet" aria-labelledby="st">
+  <div class="top"><h2 id="st">내 기록</h2><button id="close" type="button">닫기</button></div>
+  <p id="sum"></p>
+  <div id="week"></div>
+  <h3>관심 분야</h3>
+  <div id="field" role="group" aria-label="관심 분야"></div>
+  <h3>단계</h3>
+  <p class="note">문제 80%를 맞히고 과제까지 하면 통과야.</p>
+  <ol id="stages"></ol>
+</dialog>
+<noscript><p class="nojs">이 앱은 자바스크립트를 켜야 열려.</p></noscript>
+</body>
+</html>

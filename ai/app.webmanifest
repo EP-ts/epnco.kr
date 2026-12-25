@@ -1,0 +1,2 @@
+{ "name": "AI 공부", "short_name": "AI 공부", "lang": "ko", "id": "/ai/", "start_url": "/ai/", "scope": "/ai/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff",
+  "icons": [{ "src": "/ai/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/ai/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }] }
